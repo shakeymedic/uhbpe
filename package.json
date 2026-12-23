@@ -1,0 +1,8 @@
+{
+  "name": "uhbpe",
+  "private": true,
+  "description": "UHB PE guide. The tool itself is static HTML; this file only runs the tests.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
