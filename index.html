@@ -128,6 +128,10 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style id="a11y-fixes">
+/* Accessibility: text contrast of at least 4.5:1 (WCAG 2.2 AA 1.4.3) */
+html .text-green-600{color:#15803d}
+</style>
 </head>
 <body class="bg-gray-50 nhs-text">
 
@@ -311,7 +315,7 @@
         <section id="thrombolysis" class="section-card">
             <h2 class="text-2xl font-bold accent-text mb-4 border-b pb-2">Systemic Thrombolysis</h2>
             <p class="mb-4">Indicated for patients with confirmed high-risk PE (with haemodynamic instability). <strong>Do not use in haemodynamically stable patients.</strong></p>
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Table, scroll sideways to see more">
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-gray-200">
                         <tr>
@@ -389,7 +393,7 @@
         <section id="anticoagulation" class="section-card">
              <h2 class="text-2xl font-bold accent-text mb-4 border-b pb-2">Initial Anticoagulation</h2>
              <p class="mb-4">Start anticoagulation immediately in suspected PE if imaging is delayed. Choose an agent that can be continued if PE is confirmed. The choice depends on comorbidities and patient factors.</p>
-             <div class="overflow-x-auto">
+             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Table, scroll sideways to see more">
                  <table class="w-full text-left border-collapse">
                      <thead class="bg-gray-200">
                          <tr>
