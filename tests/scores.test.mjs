@@ -27,50 +27,59 @@ async function tick(p, form, label) {
     }, [form, label]);
 }
 
-test('loads with no script errors; both scores start at 0', async () => {
-    const p = await openPage();
-    assert.deepEqual(p.errors, []);
-    assert.equal(await text(p, '#wells-score'), '0');
-    assert.equal(await text(p, '#wells-result'), 'PE Unlikely');
-    assert.equal(await text(p, '#spesi-score'), '0');
-    assert.equal(await text(p, '#spesi-result'), 'Low Risk');
-});
+// Run on the UHB page and on the general version in generic/ (which says 'Not Low Risk' for sPESI 1+).
+for (const [file, HIGH] of [['index.html', 'High Risk'], ['generic/index.html', 'Not Low Risk']]) {
+    test(`${file}: loads with no script errors; both scores start at 0`, async () => {
+        const p = await openPage(file);
+        assert.deepEqual(p.errors, []);
+        assert.equal(await text(p, '#wells-score'), '0');
+        assert.equal(await text(p, '#wells-result'), 'PE Unlikely');
+        assert.equal(await text(p, '#spesi-score'), '0');
+        assert.equal(await text(p, '#spesi-result'), 'Low Risk');
+    });
 
-test('Wells items carry the published points, and nothing else is on the list', async () => {
-    const p = await openPage();
-    assert.deepEqual(Object.fromEntries((await items(p, 'wells-form')).map((i) => [i.label, i.score])), WELLS);
-});
+    test(`${file}: Wells items carry the published points, and nothing else is on the list`, async () => {
+        const p = await openPage(file);
+        assert.deepEqual(Object.fromEntries((await items(p, 'wells-form')).map((i) => [i.label, i.score])), WELLS);
+    });
 
-test('sPESI items are the six published ones, 1 point each', async () => {
-    const p = await openPage();
-    const got = await items(p, 'spesi-form');
-    assert.deepEqual(got.map((i) => i.label), SPESI);
-    assert.ok(got.every((i) => i.score === 1));
-});
+    test(`${file}: sPESI items are the six published ones, 1 point each`, async () => {
+        const p = await openPage(file);
+        const got = await items(p, 'spesi-form');
+        assert.deepEqual(got.map((i) => i.label), SPESI);
+        assert.ok(got.every((i) => i.score === 1));
+    });
 
-test('Wells: 4 is unlikely, 4.5 is likely, all items total 12.5', async () => {
-    const p = await openPage();
-    await tick(p, 'wells-form', 'Heart rate > 100 bpm');
-    await tick(p, 'wells-form', 'Previous DVT/PE');
-    await tick(p, 'wells-form', 'Haemoptysis');
-    assert.equal(await text(p, '#wells-score'), '4');
-    assert.equal(await text(p, '#wells-result'), 'PE Unlikely');
-    await tick(p, 'wells-form', 'Haemoptysis');
-    await tick(p, 'wells-form', 'Immobilisation for >3 days or surgery in previous 4 weeks');
-    assert.equal(await text(p, '#wells-score'), '4.5');
-    assert.equal(await text(p, '#wells-result'), 'PE Likely');
-    await tick(p, 'wells-form', 'Haemoptysis');
-    for (const l of ['Clinical signs and symptoms of DVT', 'An alternative diagnosis is less likely than PE',
-        'Malignancy (on treatment, treated in last 6 months, or palliative)']) await tick(p, 'wells-form', l);
-    assert.equal(await text(p, '#wells-score'), '12.5');
-});
+    test(`${file}: Wells: 4 is unlikely, 4.5 is likely, all items total 12.5`, async () => {
+        const p = await openPage(file);
+        await tick(p, 'wells-form', 'Heart rate > 100 bpm');
+        await tick(p, 'wells-form', 'Previous DVT/PE');
+        await tick(p, 'wells-form', 'Haemoptysis');
+        assert.equal(await text(p, '#wells-score'), '4');
+        assert.equal(await text(p, '#wells-result'), 'PE Unlikely');
+        await tick(p, 'wells-form', 'Haemoptysis');
+        await tick(p, 'wells-form', 'Immobilisation for >3 days or surgery in previous 4 weeks');
+        assert.equal(await text(p, '#wells-score'), '4.5');
+        assert.equal(await text(p, '#wells-result'), 'PE Likely');
+        await tick(p, 'wells-form', 'Haemoptysis');
+        for (const l of ['Clinical signs and symptoms of DVT', 'An alternative diagnosis is less likely than PE',
+            'Malignancy (on treatment, treated in last 6 months, or palliative)']) await tick(p, 'wells-form', l);
+        assert.equal(await text(p, '#wells-score'), '12.5');
+    });
 
-test('sPESI: any one item is high risk; reset clears it', async () => {
-    const p = await openPage();
-    await tick(p, 'spesi-form', 'Pulse ≥ 110 bpm');
-    assert.equal(await text(p, '#spesi-score'), '1');
-    assert.equal(await text(p, '#spesi-result'), 'High Risk');
-    await p.click('#reset-spesi');
-    assert.equal(await text(p, '#spesi-score'), '0');
-    assert.equal(await text(p, '#spesi-result'), 'Low Risk');
+    test(`${file}: sPESI: any one item is not low risk; reset clears it`, async () => {
+        const p = await openPage(file);
+        await tick(p, 'spesi-form', 'Pulse ≥ 110 bpm');
+        assert.equal(await text(p, '#spesi-score'), '1');
+        assert.equal(await text(p, '#spesi-result'), HIGH);
+        await p.click('#reset-spesi');
+        assert.equal(await text(p, '#spesi-score'), '0');
+        assert.equal(await text(p, '#spesi-result'), 'Low Risk');
+    });
+}
+
+test('generic/index.html names no Trust or local guideline', async () => {
+    const { readFileSync } = await import('node:fs');
+    const html = readFileSync(new URL('../generic/index.html', import.meta.url), 'utf8');
+    assert.doesNotMatch(html, /\b(UHB|CG062|Birmingham|Heartlands|QEHB)\b/);
 });
